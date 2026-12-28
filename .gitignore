@@ -1,0 +1,24 @@
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.env
+.env.*
+# Editors, OS metadata and CAD working files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+*.bak
+*.dwl
+*.dwl2
+*.sv$
+*.log
+*.tmp
+*.zip

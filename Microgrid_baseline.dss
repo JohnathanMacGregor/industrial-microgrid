@@ -1,0 +1,211 @@
+Clear
+
+New Circuit.IndustrialMicrogrid
+~ BasekV=13.8
+~ pu=1.0
+~ Phases=3
+~ Bus1=UtilityBus
+
+New Transformer.T1
+~ Phases=3
+~ Windings=2
+~ XHL=5.75
+~ %LoadLoss=0.4
+~ %NoLoadLoss=0
+
+~ Wdg=1
+~ Bus=UtilityBus
+~ Conn=Delta
+~ kV=13.8
+~ kVA=750
+
+~ Wdg=2
+~ Bus=MainBus
+~ Conn=Wye
+~ kV=0.6
+~ kVA=750
+
+! --------------------------------
+! FACILITY DISTRIBUTION FEEDERS
+! Simplified topology model
+! --------------------------------
+
+New Line.CriticalFeeder
+~ Bus1=MainBus
+~ Bus2=CriticalBus
+~ Phases=3
+~ Switch=Yes
+
+New Line.NonCriticalFeeder
+~ Bus1=MainBus
+~ Bus2=NonCriticalBus
+~ Phases=3
+~ Switch=Yes
+
+! --------------------------------
+! 24-HOUR LOAD PROFILES
+! --------------------------------
+! Each profile contains 24 hourly multipliers.
+New LoadShape.CriticalDaily
+~ npts=24
+~ interval=1
+~ mult=(0.65 0.65 0.65 0.65 0.65 0.70 0.75 0.80 0.85 0.90 0.95 1.00 1.00 1.00 0.98 0.95 0.90 0.85 0.80 0.75 0.70 0.68 0.65 0.65)
+
+New LoadShape.NonCriticalDaily
+~ npts=24
+~ interval=1
+~ mult=(0.15 0.15 0.15 0.15 0.15 0.20 0.35 0.55 0.75 0.90 0.95 1.00 1.00 1.00 1.00 0.95 0.90 0.75 0.60 0.45 0.30 0.25 0.20 0.15)
+
+New LoadShape.PVShape
+~ npts=24
+~ interval=1
+~ mult=(0 0 0 0 0 0 0.05 0.15 0.35 0.55 0.75 0.90 1.00 0.95 0.85 0.70 0.50 0.30 0.10 0 0 0 0 0)
+
+New PVSystem.PV1
+~ phases=3
+~ bus1=MainBus
+~ kV=0.6
+~ conn=wye
+~ kVA=250
+! Array rating at the maximum power point (kW).
+~ Pmpp=250
+~ irradiance=1
+~ pf=1.0
+~ daily=PVShape
+
+! --------------------------------
+! BATTERY ENERGY STORAGE SYSTEM
+! --------------------------------
+
+New Storage.BESS1
+~ Phases=3
+~ Bus1=MainBus
+~ kV=0.6
+~ Conn=Wye
+~ kWrated=250    !max rated real power discharge
+~ kVA=250            !inverter apparent power rating
+~ kWhrated=1250   !total nominal stored energy capacity
+~ %stored=80           !start at 80% SOC
+~ %reserve=20         !preserve at least 20% SOC during normal discharge
+~ %EffCharge=90
+~ %EffDischarge=90
+~ %IdlingkW=0
+~ pf=1.0
+~ DispMode=EXTERNAL    ! prevent automatic self-dispatch during tests
+~ State=IDLING                ! start without intentionally charging or discharging
+
+! -------------------------------
+! CRITICAL LOADS
+! -------------------------------
+
+New Load.Refrigeration
+~ Phases=3
+~ Bus1=CriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=140
+~ PF=0.88
+~ Daily=CriticalDaily
+
+New Load.EssentialPumpsFans
+~ Phases=3
+~ Bus1=CriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=45
+~ PF=0.88
+~ Daily=CriticalDaily
+
+New Load.ControlsSafety
+~ Phases=3
+~ Bus1=CriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=15
+~ PF=0.95
+~ Daily=CriticalDaily
+
+! -------------------------------
+! NON-CRITICAL LOADS
+! -------------------------------
+
+New Load.Packaging
+~ Phases=3
+~ Bus1=NonCriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=130
+~ PF=0.90
+~ Daily=NonCriticalDaily
+
+New Load.HVAC
+~ Phases=3
+~ Bus1=NonCriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=70
+~ PF=0.90
+~ Daily=NonCriticalDaily
+
+New Load.CompressedAir
+~ Phases=3
+~ Bus1=NonCriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=60
+~ PF=0.88
+~ Daily=NonCriticalDaily
+
+New Load.WarehouseGeneral
+~ Phases=3
+~ Bus1=NonCriticalBus
+~ Conn=Wye
+~ kV=0.6
+~ kW=40
+~ PF=0.95
+~ Daily=NonCriticalDaily
+
+Set VoltageBases=[13.8, 0.6]
+CalcVoltageBases
+
+New Monitor.MainPower
+~ Element=Transformer.T1
+! Utility-side terminal.
+~ Terminal=1
+~ Mode=1
+! Record active and reactive power.
+~ PPolar=No
+
+New Monitor.MainVoltage
+~ Element=Transformer.T1
+~ Terminal=2
+~ Mode=32
+
+Set Mode=Daily
+Set StepSize=1h
+Set Number=1
+! Each Solve advances one hour. The Python loop calls Solve 24 times per case.
+
+New Monitor.PVPower
+~ Element=PVSystem.PV1
+~ Terminal=1
+~ Mode=1
+~ PPolar=No
+
+New Monitor.BESSPower
+~ Element=Storage.BESS1
+~ Terminal=1
+~ Mode=1
+~ PPolar=No
+
+! --------------------------------
+! BATTERY STATE OF CHARGE MONITOR
+! --------------------------------
+
+New Monitor.BESSSOC
+~ Element=Storage.BESS1
+~ Terminal=1
+~ Mode=3
+
+Edit PVSystem.PV1 Enabled=Yes
+Edit Storage.BESS1 State=IDLING kW=0
